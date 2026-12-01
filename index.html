@@ -351,7 +351,7 @@
         </div>
       </div>
 <!-- Dedicated Pending Off-Site Approvals Screen -->
-      <div id="pending-offsite-panel">
+     <div id="pending-offsite-panel">
         <div class="admin-topbar">
           <button type="button" onclick="closePendingOffSitePanel()" style="background-color: #64748b;">← Back</button>
           <span id="pending-panel-updated" style="font-size: 12px; color: #555; font-weight: bold;">Pending Off-Site</span>
@@ -364,7 +364,21 @@
           <p style="text-align:center; color:#666; font-size:14px;">Loading pending requests...</p>
         </div>
       </div>
-      
+
+      <!-- STANDALONE SMS BUTTON UNDER PENDING OFF-SITE -->
+      <div id="admin-sms-launch-wrap" style="margin: 12px 0;">
+        <button type="button" onclick="openAdminSmsModal()" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:14px 16px;border-radius:12px;border:1px solid #cbd5e1;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);cursor:pointer;">
+          <span style="display:flex;align-items:center;gap:10px;text-align:left;">
+            <span style="font-size:20px;">📱</span>
+            <span>
+              <strong style="display:block;font-size:14px;color:#0f172a;">Send SMS</strong>
+              <small style="display:block;font-size:11px;color:#64748b;">Filter missing check-ins/outs or tick specific staff</small>
+            </span>
+          </span>
+          <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;">SMS</span>
+        </button>
+      </div>
+
       <div id="message"></div>
     </div>
 
@@ -1786,5 +1800,224 @@ function renderPendingApprovals(list) {
           .handleOffSiteDecision(adminId, token, rowIndex, decision);
       }
     </script>
+    <!-- ADMIN SMS MODAL (Place directly above </body>) -->
+<div id="adminSmsModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:flex-end;justify-content:center;">
+  <div style="background:#fff;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px;box-shadow:0 -8px 30px rgba(0,0,0,0.25);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h3 style="margin:0;font-size:18px;color:#0f172a;">📱 Send SMS (Office SIM)</h3>
+      <button type="button" onclick="closeAdminSmsModal()" style="border:none;background:#f1f5f9;color:#334155;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;">&times;</button>
+    </div>
+
+    <!-- Sign-In Log Filter Tabs -->
+    <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+      <button type="button" class="sms-filter-tab" data-filter="all" onclick="setSmsFilter('all')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid #0f766e;background:#0f766e;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">All (<span id="cntSmsAll">0</span>)</button>
+      <button type="button" class="sms-filter-tab" data-filter="not_in" onclick="setSmsFilter('not_in')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:700;cursor:pointer;">Not Checked In (<span id="cntSmsNotIn">0</span>)</button>
+      <button type="button" class="sms-filter-tab" data-filter="not_out" onclick="setSmsFilter('not_out')" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid #cbd5e1;background:#f8fafc;color:#334155;font-size:12px;font-weight:700;cursor:pointer;">Not Checked Out (<span id="cntSmsNotOut">0</span>)</button>
+    </div>
+
+    <!-- Individual Tick Controls -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span id="smsSelectedCount" style="font-size:12px;font-weight:700;color:#0f766e;">0 ticked to receive SMS</span>
+      <div style="display:flex;gap:10px;">
+        <button type="button" onclick="tickVisibleSmsRecipients(true)" style="border:none;background:none;color:#0f766e;font-size:12px;font-weight:700;cursor:pointer;padding:0;">Tick Shown</button>
+        <button type="button" onclick="tickVisibleSmsRecipients(false)" style="border:none;background:none;color:#64748b;font-size:12px;font-weight:700;cursor:pointer;padding:0;">Clear All</button>
+      </div>
+    </div>
+
+    <!-- Staff Checklist -->
+    <div id="smsRecipientsBox" style="max-height:190px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:6px 8px;margin-bottom:12px;background:#f8fafc;">
+      <div style="font-size:13px;color:#64748b;text-align:center;padding:12px;">Loading Sign-In Log &amp; contacts...</div>
+    </div>
+
+    <!-- Message Composer -->
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+      <label style="font-size:12px;font-weight:700;color:#475569;">MESSAGE</label>
+      <button type="button" onclick="insertSmsNameTag()" style="border:1px solid #cbd5e1;background:#fff;color:#0f172a;border-radius:6px;padding:2px 8px;font-size:11px;font-weight:600;cursor:pointer;">+ Insert {name}</button>
+    </div>
+
+    <textarea id="adminSmsText" rows="3" oninput="updateSmsCharCounter()" placeholder="Hi {name}, please remember to sign in/out on the attendance app..." style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;font-family:inherit;"></textarea>
+    <div id="smsCharCounter" style="font-size:11px;color:#64748b;text-align:right;margin:4px 0 12px;">0 / 160 chars (1 SMS)</div>
+
+    <button type="button" id="sendAdminSmsBtn" onclick="dispatchAdminSms()" style="width:100%;padding:13px;border:none;border-radius:10px;background:#0f766e;color:#fff;font-weight:700;font-size:14px;cursor:pointer;">Send SMS to Ticked Staff</button>
+    <div id="adminSmsStatus" style="margin-top:10px;font-size:13px;text-align:center;"></div>
+  </div>
+</div>
+
+<script>
+  const SMS_SCRIPT_URL = (typeof SCRIPT_URL !== 'undefined') ? SCRIPT_URL
+    : (typeof GAS_URL !== 'undefined') ? GAS_URL
+    : (typeof WEB_APP_URL !== 'undefined') ? WEB_APP_URL
+    : (typeof API_URL !== 'undefined') ? API_URL
+    : '';
+
+  let smsStaffCache = [];
+  let smsSelectedIds = new Set();
+  let currentSmsFilter = 'all';
+
+  async function callSmsBackend_(fn, args) {
+    const res = await fetch(SMS_SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ fn, args })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Request failed');
+    return data.result;
+  }
+
+  function getAdminAuthArgs_() {
+    const adminId = localStorage.getItem('ggfan_emp_id') || localStorage.getItem('empId') || localStorage.getItem('adminEmpId') || '';
+    const token = localStorage.getItem('ggfan_device_token') || localStorage.getItem('deviceToken') || localStorage.getItem('adminDeviceToken') || '';
+    return [adminId, token];
+  }
+
+  async function openAdminSmsModal() {
+    document.getElementById('adminSmsModal').style.display = 'flex';
+    document.getElementById('adminSmsStatus').textContent = '';
+    smsSelectedIds.clear();
+    currentSmsFilter = 'all';
+    updateSmsSelectedLabel_();
+
+    const box = document.getElementById('smsRecipientsBox');
+    box.innerHTML = '<div style="font-size:13px;color:#64748b;text-align:center;padding:12px;">Checking Sign-In Log...</div>';
+
+    try {
+      const [adminId, token] = getAdminAuthArgs_();
+      const res = await callSmsBackend_('getStaffForSms', [adminId, token]);
+      if (!res.authorized) {
+        box.innerHTML = '<div style="font-size:13px;color:#dc2626;padding:8px;">Admin verification required.</div>';
+        return;
+      }
+      smsStaffCache = res.staff || [];
+      document.getElementById('cntSmsAll').textContent = smsStaffCache.length;
+      document.getElementById('cntSmsNotIn').textContent = smsStaffCache.filter(s => s.statusCode === 'not_in').length;
+      document.getElementById('cntSmsNotOut').textContent = smsStaffCache.filter(s => s.statusCode === 'not_out').length;
+      setSmsFilter('all');
+    } catch (err) {
+      box.innerHTML = `<div style="font-size:13px;color:#dc2626;padding:8px;">${err.message}</div>`;
+    }
+  }
+
+  function closeAdminSmsModal() {
+    document.getElementById('adminSmsModal').style.display = 'none';
+  }
+
+  function setSmsFilter(filterKey) {
+    currentSmsFilter = filterKey;
+    document.querySelectorAll('.sms-filter-tab').forEach(btn => {
+      const active = btn.getAttribute('data-filter') === filterKey;
+      btn.style.background = active ? '#0f766e' : '#f8fafc';
+      btn.style.color = active ? '#ffffff' : '#334155';
+      btn.style.borderColor = active ? '#0f766e' : '#cbd5e1';
+    });
+    renderSmsRecipientList_();
+  }
+
+  function renderSmsRecipientList_() {
+    const box = document.getElementById('smsRecipientsBox');
+    const visible = smsStaffCache.filter(s => currentSmsFilter === 'all' || s.statusCode === currentSmsFilter);
+
+    if (!visible.length) {
+      box.innerHTML = '<div style="font-size:13px;color:#64748b;text-align:center;padding:12px;">No staff in this category today.</div>';
+      return;
+    }
+
+    box.innerHTML = visible.map(s => {
+      const checked = smsSelectedIds.has(s.empId) ? 'checked' : '';
+      const disabled = s.phone ? '' : 'disabled';
+      const badgeColor = s.statusCode === 'not_in' ? '#b91c1c'
+        : s.statusCode === 'not_out' ? '#b45309'
+        : '#047857';
+      const badgeBg = s.statusCode === 'not_in' ? '#fef2f2'
+        : s.statusCode === 'not_out' ? '#fffbeb'
+        : '#ecfdf5';
+
+      return `
+        <label style="display:flex;align-items:center;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #e2e8f0;font-size:13px;cursor:${s.phone ? 'pointer' : 'not-allowed'};">
+          <span style="display:flex;align-items:center;gap:8px;">
+            <input type="checkbox" ${checked} ${disabled} onchange="toggleSingleSmsRecipient('${s.empId}', this.checked)">
+            <span>
+              <strong style="display:block;color:${s.phone ? '#0f172a' : '#94a3b8'};font-weight:600;">${s.name}</strong>
+              <small style="font-size:11px;color:${s.phone ? '#475569' : '#dc2626'};">${s.phone || 'No phone in Master List'}</small>
+            </span>
+          </span>
+          <span style="font-size:10px;font-weight:700;padding:3px 7px;border-radius:999px;background:${badgeBg};color:${badgeColor};white-space:nowrap;">${s.statusBadge}</span>
+        </label>
+      `;
+    }).join('');
+  }
+
+  function toggleSingleSmsRecipient(empId, isChecked) {
+    if (isChecked) smsSelectedIds.add(empId);
+    else smsSelectedIds.delete(empId);
+    updateSmsSelectedLabel_();
+  }
+
+  function tickVisibleSmsRecipients(shouldTick) {
+    if (!shouldTick) {
+      smsSelectedIds.clear();
+    } else {
+      smsStaffCache.forEach(s => {
+        if (s.phone && (currentSmsFilter === 'all' || s.statusCode === currentSmsFilter)) {
+          smsSelectedIds.add(s.empId);
+        }
+      });
+    }
+    updateSmsSelectedLabel_();
+    renderSmsRecipientList_();
+  }
+
+  function updateSmsSelectedLabel_() {
+    document.getElementById('smsSelectedCount').textContent = `${smsSelectedIds.size} ticked to receive SMS`;
+  }
+
+  function insertSmsNameTag() {
+    const el = document.getElementById('adminSmsText');
+    el.value += (el.value && !el.value.endsWith(' ') ? ' ' : '') + '{name}';
+    el.focus();
+    updateSmsCharCounter();
+  }
+
+  function updateSmsCharCounter() {
+    const len = document.getElementById('adminSmsText').value.length;
+    const parts = Math.max(1, Math.ceil(len / 160));
+    document.getElementById('smsCharCounter').textContent = `${len} / ${parts * 160} chars (${parts} SMS)`;
+  }
+
+  async function dispatchAdminSms() {
+    const selected = Array.from(smsSelectedIds);
+    const text = document.getElementById('adminSmsText').value.trim();
+    const btn = document.getElementById('sendAdminSmsBtn');
+    const statusEl = document.getElementById('adminSmsStatus');
+
+    if (!selected.length) { alert('Tick at least one staff member first.'); return; }
+    if (!text) { alert('Enter a message first.'); return; }
+
+    btn.disabled = true;
+    btn.textContent = `Sending to ${selected.length} staff...`;
+    statusEl.textContent = '';
+
+    try {
+      const [adminId, token] = getAdminAuthArgs_();
+      const res = await callSmsBackend_('sendAdminSms', [adminId, token, selected, text]);
+      if (!res.success) {
+        statusEl.style.color = '#dc2626';
+        statusEl.textContent = res.error || 'Failed to send SMS.';
+      } else {
+        statusEl.style.color = '#047857';
+        statusEl.textContent = `Sent ${res.sent} SMS via office phone.` + (res.failed.length ? ` Failed: ${res.failed.join(', ')}` : '');
+        document.getElementById('adminSmsText').value = '';
+        updateSmsCharCounter();
+      }
+    } catch (err) {
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = err.message;
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Send SMS to Ticked Staff';
+    }
+  }
+</script>
+</body>
   </body>
 </html>
