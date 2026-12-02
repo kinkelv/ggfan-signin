@@ -221,14 +221,14 @@
      <!-- Compact 3-button Admin Action Row -->
         <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px;">
           <button type="button" id="admin-toggle-btn" onclick="openAdminBoard()" style="display: none; background-color: #1e293b; padding: 9px 6px; font-size: 12px; margin-top: 0;">
-            📊 Live
+            Live
           </button>
           <button type="button" id="pending-offsite-btn" onclick="openPendingOffSitePanel()" style="display: none; background-color: #d97706; padding: 9px 6px; font-size: 12px; margin-top: 0;">
-            ⏳ Off-Site
+            Off-Site
           </button>
           <div id="admin-sms-launch-wrap" style="display: none; margin-top: 0;">
             <button type="button" onclick="openAdminSmsModal()" style="background-color: #0f766e; padding: 9px 6px; font-size: 12px; margin-top: 0;">
-              📱 SMS
+              SMS
             </button>
           </div>
         </div>
@@ -269,7 +269,7 @@
 
         <!-- Pending Off-Site Approvals Card (shows automatically when requests are waiting) -->
         <div id="pending-approvals-box">
-          <div id="pending-approvals-title">⏳ Pending Off-Site Approvals</div>
+          <div id="pending-approvals-title">Pending</div>
           <div id="pending-approvals-list"></div>
         </div>
 
@@ -1339,7 +1339,7 @@ function renderPendingApprovals(list) {
         }
 
         if (titleEl) {
-          titleEl.innerText = '⏳ Pending Off-Site Approvals (' + list.length + ')';
+          titleEl.innerText = 'Pending (' + list.length + ')';
         }
 
         var html = '';
@@ -1692,8 +1692,8 @@ function renderPendingApprovals(list) {
             if (!pendingBtn || !res || !res.authorized) return;
             var count = (res.requests || []).length;
             pendingBtn.innerText = count > 0
-              ? ('⏳ Pending Off-Site (' + count + ')')
-              : '⏳ Pending Off-Site';
+              ? ('Pending (' + count + ')')
+              : 'Pending';
           })
           .getPendingOffSiteRequests(adminId, token);
       }
@@ -1739,8 +1739,8 @@ function renderPendingApprovals(list) {
             var pendingBtn = document.getElementById('pending-offsite-btn');
             if (pendingBtn) {
               pendingBtn.innerText = requests.length > 0
-                ? ('⏳ Pending Off-Site (' + requests.length + ')')
-                : '⏳ Pending Off-Site';
+                ? ('Pending(' + requests.length + ')')
+                : 'Pending';
             }
 
             if (requests.length === 0) {
