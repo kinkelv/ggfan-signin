@@ -148,7 +148,7 @@
       .pending-item-meta { font-size: 12px; color: #475569; margin: 3px 0 8px 0; line-height: 1.4; }
       .pending-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
       .pending-actions button { margin-top: 0; padding: 8px; font-size: 12px; border-radius: 6px; }
-    #pending-offsite-panel { display: none; }
+   #pending-offsite-panel, #admin-sms-launch-wrap { display: none; }
       .pending-card { background: #fffbeb; border: 1px solid #fde68a; border-left: 5px solid #d97706; border-radius: 8px; padding: 12px; margin-bottom: 10px; text-align: left; }
       .pending-card-name { font-size: 15px; font-weight: bold; color: #0f172a; margin-bottom: 4px; }
       .pending-card-detail { font-size: 13px; color: #334155; margin-bottom: 3px; line-height: 1.4; }
@@ -1700,6 +1700,8 @@ function renderPendingApprovals(list) {
         document.getElementById('admin-panel').style.display = 'none';
         document.getElementById('message').innerText = '';
         document.getElementById('pending-offsite-panel').style.display = 'block';
+        const smsWrap = document.getElementById('admin-sms-launch-wrap');
+        if (smsWrap) smsWrap.style.display = 'block';
         refreshPendingOffSitePanel();
       }
 
