@@ -220,12 +220,18 @@
 
         <!-- Appears automatically when a verified Admin ID is loaded -->
   
+     <!-- Appears automatically when a verified Admin ID is loaded -->
         <button type="button" id="admin-toggle-btn" onclick="openAdminBoard()" style="display: none; background-color: #1e293b; margin-top: 10px;">
           📊 Live
         </button>
         <button type="button" id="pending-offsite-btn" onclick="openPendingOffSitePanel()" style="display: none; background-color: #d97706; margin-top: 8px;">
-          ⏳ Off-Site Requests
+          ⏳ Off-Site
         </button>
+        <div id="admin-sms-launch-wrap" style="display: none; margin-top: 8px;">
+          <button type="button" onclick="openAdminSmsModal()" style="background-color: #0f766e; margin-top: 0;">
+            📱 Send SMS
+          </button>
+        </div>
 
         <div id="offSiteBox" style="display:none; margin-top:15px; padding:12px; border:1px solid #f0ad4e; background:#fff8e6; border-radius:8px;">
           <p style="margin:0 0 8px; font-size:14px; color:#8a6d3b;">
@@ -319,17 +325,6 @@
         <div class="bulk-row">
           <button type="button" id="bulk-out-btn" onclick="triggerBulkNudge('still_in')" style="background-color: #CC0000;">🔔 Not Out</button>
           <button type="button" id="bulk-in-btn" onclick="triggerBulkNudge('not_in')" style="background-color: #d97706;">🔔 Not In</button>
-        </div>
-
-        <!-- Standalone Send SMS Button -->
-        <div id="admin-sms-launch-wrap" style="margin: 0 0 12px 0;">
-          <button type="button" onclick="openAdminSmsModal()" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:12px 14px;border-radius:10px;border:1px solid #cbd5e1;background:#ffffff;box-shadow:0 1px 3px rgba(15,23,42,0.06);cursor:pointer;margin-top:0;">
-            <span style="display:flex;align-items:center;gap:10px;text-align:left;">
-              <span style="font-size:18px;">📱</span>
-              <strong style="display:block;font-size:14px;color:#0f172a;">Send SMS</strong>
-            </span>
-            <span style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;background:#ecfdf5;color:#047857;">SMS</span>
-          </button>
         </div>
 
         <!-- Bulk Nudge Recipient Preview Card -->
@@ -689,8 +684,10 @@
         
         msg.innerText = "";
         btn.style.display = "none";
-        if (adminBtn) adminBtn.style.display = "none";
+       if (adminBtn) adminBtn.style.display = "none";
         if (pendingBtn) pendingBtn.style.display = "none";
+        var smsWrap = document.getElementById('admin-sms-launch-wrap');
+        if (smsWrap) smsWrap.style.display = "none";
         verifyBox.style.display = "none";
         if (procBox) procBox.style.display = "none";
         document.getElementById('offSiteBox').style.display = "none";
@@ -778,6 +775,8 @@
                     updatePendingOffSiteBadge(empId, deviceToken);
                   }
                 }
+                var smsWrap = document.getElementById('admin-sms-launch-wrap');
+                if (smsWrap) smsWrap.style.display = "block";
               }
 
               // Sync off-site approval status from Google Sheets
@@ -978,7 +977,7 @@
           formDiv.style.display = "block";
         }
 
-        var savedId = localStorage.getItem('ggfan_emp_id') || "";
+      var savedId = localStorage.getItem('ggfan_emp_id') || "";
         if (empInput) {
           empInput.value = savedId;
           if (savedId) {
@@ -988,6 +987,10 @@
             document.getElementById('btn').style.display = "none";
             var adminBtn = document.getElementById('admin-toggle-btn');
             if (adminBtn) adminBtn.style.display = "none";
+            var pendingBtn = document.getElementById('pending-offsite-btn');
+            if (pendingBtn) pendingBtn.style.display = "none";
+            var smsWrap = document.getElementById('admin-sms-launch-wrap');
+            if (smsWrap) smsWrap.style.display = "none";
           }
         }
       }
@@ -1259,8 +1262,6 @@
         document.getElementById('formDiv').style.display = 'none';
         document.getElementById('message').innerText = '';
         document.getElementById('admin-panel').style.display = 'block';
-        const smsWrap = document.getElementById('admin-sms-launch-wrap');
-if (smsWrap) smsWrap.style.display = 'block';
         var timeInput = document.getElementById('admin-cutoff-time');
         if (timeInput) {
           timeInput.value = getSavedCutoffForMode(currentAdminMode);
@@ -1269,11 +1270,9 @@ if (smsWrap) smsWrap.style.display = 'block';
         refreshAdminBoard();
       }
 
-    function closeAdminBoard() {
+  function closeAdminBoard() {
         closeBulkPreview();
         document.getElementById('admin-panel').style.display = 'none';
-        const smsWrap = document.getElementById('admin-sms-launch-wrap');
-        if (smsWrap) smsWrap.style.display = 'none';
         document.getElementById('formDiv').style.display = 'block';
         handleIdInput();
       }
@@ -2022,5 +2021,4 @@ function renderPendingApprovals(list) {
   }
 </script>
 </body>
-  </body>
 </html>
