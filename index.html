@@ -575,7 +575,7 @@
         }
       });
 
-      function handleIdInput() {
+     function handleIdInput() {
         clearTimeout(typingTimer);
         if (typeof stopOffSitePolling === 'function') {
           stopOffSitePolling();
@@ -585,6 +585,8 @@
         var btn = document.getElementById('btn');
         var adminBtn = document.getElementById('admin-toggle-btn');
         var pendingBtn = document.getElementById('pending-offsite-btn');
+        var smsWrap = document.getElementById('admin-sms-launch-wrap');
+        var noticeBtn = document.getElementById('admin-notice-btn');
         var verifyBox = document.getElementById('verify-box');
         var procBox = document.getElementById('offSiteProcessingBox');
         var msg = document.getElementById('message');
@@ -593,8 +595,8 @@
         btn.style.display = "none";
         if (adminBtn) adminBtn.style.display = "none";
         if (pendingBtn) pendingBtn.style.display = "none";
-        var smsWrap = document.getElementById('admin-sms-launch-wrap');
         if (smsWrap) smsWrap.style.display = "none";
+        if (noticeBtn) noticeBtn.style.display = "none";
         verifyBox.style.display = "none";
         if (procBox) procBox.style.display = "none";
         document.getElementById('offSiteBox').style.display = "none";
@@ -682,8 +684,8 @@
                     updatePendingOffSiteBadge(empId, deviceToken);
                   }
                 }
-                var smsWrap = document.getElementById('admin-sms-launch-wrap');
                 if (smsWrap) smsWrap.style.display = "block";
+                if (noticeBtn) noticeBtn.style.display = "block";
               }
 
               // Sync off-site approval status from Google Sheets
