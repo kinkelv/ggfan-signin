@@ -189,19 +189,23 @@
         
         <button onclick="submitForm()" id="btn" style="display: none;">Submit</button>
 
-        <!-- Compact 3-button Admin Action Row -->
-        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px;">
-          <button type="button" id="admin-toggle-btn" onclick="openAdminBoard()" style="display: none; background-color: #1e293b; padding: 9px 6px; font-size: 12px; margin-top: 0;">
-            Temp Geo
+        <!-- Compact 2x2 Admin Action Grid -->
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;">
+          <button type="button" id="admin-toggle-btn" onclick="openAdminBoard()" style="display: none; background-color: #1e293b; padding: 10px 8px; font-size: 13px; margin-top: 0;">
+          Temp Geo
           </button>
-          <button type="button" id="pending-offsite-btn" onclick="openPendingOffSitePanel()" style="display: none; background-color: #d97706; padding: 9px 6px; font-size: 12px; margin-top: 0;">
-            Off-Site
+          <button type="button" id="pending-offsite-btn" onclick="openPendingOffSitePanel()" style="display: none; background-color: #d97706; padding: 10px 8px; font-size: 13px; margin-top: 0;">
+          Off-Site
           </button>
           <div id="admin-sms-launch-wrap" style="display: none; margin-top: 0;">
-            <button type="button" onclick="openAdminSmsModal()" style="background-color: #0f766e; padding: 9px 6px; font-size: 12px; margin-top: 0;">
-              SMS
+            <button type="button" onclick="openAdminSmsModal()" style="background-color: #0f766e; padding: 10px 8px; font-size: 13px; margin-top: 0;">
+          SMS
             </button>
           </div>
+          <button type="button" id="admin-notice-btn" onclick="openNoticeModal()" style="display: none; background-color: #b91c1c; padding: 10px 8px; font-size: 13px; margin-top: 0;">
+          Notice
+          </button>
+        </div>
         </div>
 
         <div id="offSiteBox" style="display:none; margin-top:15px; padding:12px; border:1px solid #f0ad4e; background:#fff8e6; border-radius:8px;">
