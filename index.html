@@ -216,7 +216,7 @@
           </div>
           <input type="text" id="offSiteReason" placeholder="Enter brief reason (e.g., Bank, Training or Meeting)" style="width:100%; padding:10px; margin-bottom:10px; box-sizing:border-box; border:1px solid #ccc; border-radius:6px;">
           <button type="button" id="offSiteBtn" onclick="submitOffSiteRequest()" style="width:100%; padding:10px; background:#e67e22; color:#fff; border:none; border-radius:6px; font-weight:bold; cursor:pointer; margin-top:0;">
-            Request Off-Site Approval
+            Request Approval
           </button>
         </div>
 
@@ -648,9 +648,9 @@
                 statusInfo.style.color = "#CC0000";
                 statusInfo.innerText = "🔒 Unverified Device";
                 document.getElementById('verify-text').innerText =
-                "Hi " + res.name + ", request a 6-digit verification code once to link this phone to your ID.";
+                "Hi " + res.name + ", request a one-time code below to proceed.";
                 document.getElementById('send-otp-btn').disabled = false;
-                document.getElementById('send-otp-btn').innerText = "Send 6-Digit Code";
+                document.getElementById('send-otp-btn').innerText = "Send Code";
                 verifyBox.style.display = "block";
                 return;
               }
