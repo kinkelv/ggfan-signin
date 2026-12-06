@@ -8,52 +8,8 @@
     <link rel="manifest" href="manifest.json">
     <link rel="apple-touch-icon" href="icon-192.png">
 
-    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
     <script>
-      const ONESIGNAL_APP_ID = "912d857b-e5a3-4267-bbcb-56bcf138cee2";
       const ADMIN_IDS = ["33295813"];
-
-      window.OneSignalDeferred = window.OneSignalDeferred || [];
-      OneSignalDeferred.push(async function(OneSignal) {
-        try {
-          await OneSignal.init({
-            appId: ONESIGNAL_APP_ID,
-            serviceWorkerParam: { scope: "/ggfan-signin/onesignal/" },
-            serviceWorkerPath: "/ggfan-signin/OneSignalSDKWorker.js"
-          });
-
-          if ('Notification' in window && Notification.permission === 'granted') {
-            if (!OneSignal.User.PushSubscription.optedIn) {
-              await OneSignal.User.PushSubscription.optIn();
-            }
-            var savedId = localStorage.getItem('ggfan_emp_id');
-            if (savedId) {
-              await OneSignal.login(savedId);
-            }
-          }
-
-          checkNotificationGate();
-
-          OneSignal.Notifications.addEventListener('permissionChange', async function(granted) {
-            if (checkNotificationGate() && granted) {
-              if (!OneSignal.User.PushSubscription.optedIn) {
-                await OneSignal.User.PushSubscription.optIn();
-              }
-              var idToLink = document.getElementById('empId').value.trim() || localStorage.getItem('ggfan_emp_id');
-              if (idToLink) {
-                document.getElementById('empId').value = idToLink;
-                await OneSignal.login(idToLink);
-                handleIdInput();
-              }
-            }
-          });
-        } catch (err) {
-          var gateText = document.getElementById('notif-gate-text');
-          if (gateText) {
-            gateText.innerHTML = '⚠️ <b>OneSignal Error:</b> ' + (err.message || err);
-          }
-        }
-      });
     </script>
 
     <style>
@@ -80,16 +36,45 @@
       .quote-title { font-size: 12px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.8px; color: #11572C; margin-bottom: 6px; }
       .quote-text { margin: 0; color: #163822; font-size: 14px; font-style: italic; line-height: 1.45; }
       .quote-author { margin-top: 6px; font-size: 12px; font-weight: bold; color: #11572C; text-align: right; }
-      
-      #notif-gate { display: none; background-color: #fff8f8; border: 1px solid #f5c6cb; border-left: 5px solid #CC0000; border-radius: 8px; padding: 18px; margin-bottom: 15px; text-align: center; }
-      #notif-gate-title { margin: 0 0 8px 0; font-size: 16px; font-weight: bold; color: #CC0000; }
-      #notif-gate-text { margin: 0 0 14px 0; font-size: 13px; color: #333; line-height: 1.45; }
 
       label { font-weight: bold; color: #333; display: block; margin-top: 12px; font-size: 14px; }
       input { width: 100%; padding: 12px; margin-top: 5px; border-radius: 6px; border: 1px solid #ccc; font-size: 16px; box-sizing: border-box; }
       button { width: 100%; padding: 14px; margin-top: 14px; background-color: #11572C; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; box-sizing: border-box; }
       button:hover { opacity: 0.92; }
       button:disabled { background-color: #88a894 !important; cursor: not-allowed; }
+
+      .id-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        margin-top: 5px;
+      }
+
+      .id-input-wrap input[type="text"] {
+        margin-top: 0;
+        padding-right: 46px;
+        letter-spacing: 1px;
+      }
+
+      .toggle-id-btn {
+        position: absolute;
+        right: 8px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: auto !important;
+        margin-top: 0 !important;
+        padding: 6px 8px !important;
+        background: transparent !important;
+        color: #475569 !important;
+        font-size: 16px !important;
+        line-height: 1 !important;
+        border-radius: 6px !important;
+      }
+
+      .toggle-id-btn:hover {
+        background-color: #f1f5f9 !important;
+        opacity: 1;
+      }
 
       #verify-box { display: none; background-color: #fff8f8; border: 1px solid #f5c6cb; border-radius: 8px; padding: 14px; margin-top: 15px; text-align: center; }
       #verify-text { font-size: 13px; color: #333; margin: 0 0 10px 0; line-height: 1.4; }
@@ -130,17 +115,6 @@
     </style>
   </head>
   <body>
-    <!-- 100% Full-Screen Check-Out Takeover Overlay -->
-    <div id="fullscreen-alert" style="display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background-color: #11572C; color: #FFFFFF; z-index: 99999; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 28px; box-sizing: border-box;">
-      <div style="font-size: 64px; margin-bottom: 12px;">⏰</div>
-      <h1 id="fs-alert-title" style="margin: 0 0 12px 0; font-size: 28px; line-height: 1.2;">Check-Out Reminder</h1>
-      <p id="fs-alert-msg" style="margin: 0 0 28px 0; font-size: 17px; line-height: 1.5; max-width: 340px;">
-        Still checked in? Please <b>Check Out</b> before leaving.
-      </p>
-      <button type="button" onclick="dismissFullScreenAlert()" style="width: 100%; max-width: 320px; padding: 16px; background-color: #FFFFFF; color: #CC0000; border: none; border-radius: 10px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
-        Proceed to Check Out
-      </button>
-    </div>
 
     <div class="container">
       <button id="installAppBtn" type="button" onclick="triggerInstall()">📲 Install Sign-In App</button>
@@ -158,20 +132,33 @@
       <div id="notice-board" class="notice-board"></div>
       <div id="quote-card" class="quote-card"></div>
 
-      <!-- Notification Gate: locks the sign-in form until notifications are enabled -->
-      <div id="notif-gate">
-        <p id="notif-gate-title">🔔 Enable Notification</p>
-        <p id="notif-gate-text">
-          Please enable notifications to use the sign-in app and receive attendance reminders and off-site approvals.
-        </p>
-        <button type="button" id="enablePushBtn" onclick="enableNotifications()" style="margin-top: 0; background-color: #11572C;">
-          🔔 Enable Notification
-        </button>
-      </div>
+      <div id="formDiv" style="display: block;">
+        <label for="empIdDisplay">Employee ID</label>
+        <div class="id-input-wrap">
+          <input
+            type="text"
+            id="empIdDisplay"
+            inputmode="numeric"
+            placeholder="Enter your National ID..."
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="off"
+            spellcheck="false"
+            required
+          >
+          <input type="hidden" id="empId">
 
-      <div id="formDiv" style="display: none;">
-        <label>Employee ID</label>
-        <input type="text" id="empId" placeholder="Enter your National ID..." oninput="handleIdInput()" required>
+          <button
+            type="button"
+            id="toggleEmpIdBtn"
+            class="toggle-id-btn"
+            onclick="peekEmpIdForTwoSeconds()"
+            aria-label="Reveal Employee ID for 2 seconds"
+            title="Reveal ID (2s)"
+          >
+            👁
+          </button>
+        </div>
         
         <div id="status-info"></div>
 
@@ -192,20 +179,19 @@
         <!-- Compact 2x2 Admin Action Grid -->
         <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px;">
           <button type="button" id="admin-toggle-btn" onclick="openAdminBoard()" style="display: none; background-color: #1e293b; padding: 10px 8px; font-size: 13px; margin-top: 0;">
-          Temp Geo
+            Temp Geo
           </button>
           <button type="button" id="pending-offsite-btn" onclick="openPendingOffSitePanel()" style="display: none; background-color: #d97706; padding: 10px 8px; font-size: 13px; margin-top: 0;">
-          Off-Site
+            Off-Site
           </button>
           <div id="admin-sms-launch-wrap" style="display: none; margin-top: 0;">
             <button type="button" onclick="openAdminSmsModal()" style="background-color: #0f766e; padding: 10px 8px; font-size: 13px; margin-top: 0;">
-          SMS
+              SMS
             </button>
           </div>
           <button type="button" id="admin-notice-btn" onclick="openNoticeModal()" style="display: none; background-color: #b91c1c; padding: 10px 8px; font-size: 13px; margin-top: 0;">
-          Notice
+            Notice
           </button>
-        </div>
         </div>
 
         <div id="offSiteBox" style="display:none; margin-top:15px; padding:12px; border:1px solid #f0ad4e; background:#fff8e6; border-radius:8px;">
@@ -338,10 +324,8 @@
         e.preventDefault();
         deferredPrompt = e;
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
-        const fsAlert = document.getElementById('fullscreen-alert');
-        const alertOpen = fsAlert && fsAlert.style.display === 'flex';
         const btn = document.getElementById('installAppBtn');
-        if (btn && !isStandalone && !alertOpen) {
+        if (btn && !isStandalone) {
           btn.style.display = 'block';
         }
       });
@@ -426,108 +410,6 @@
         return div.innerHTML;
       }
 
-      // 0E. Notification Gate & Permission Request
-      function checkNotificationGate() {
-        var gate = document.getElementById('notif-gate');
-        var formDiv = document.getElementById('formDiv');
-        var gateText = document.getElementById('notif-gate-text');
-
-        if (!('Notification' in window)) {
-          if (gate) gate.style.display = 'none';
-          if (formDiv && document.getElementById('admin-panel').style.display !== 'block') {
-            formDiv.style.display = 'block';
-          }
-          return true;
-        }
-
-        if (Notification.permission === 'granted') {
-          if (gate) gate.style.display = 'none';
-          var adminOpen = document.getElementById('admin-panel') && document.getElementById('admin-panel').style.display === 'block';
-          var pendingOpen = document.getElementById('pending-offsite-panel') && document.getElementById('pending-offsite-panel').style.display === 'block';
-          if (formDiv && !adminOpen && !pendingOpen) {
-            formDiv.style.display = 'block';
-          }
-          return true;
-        } else {
-          if (formDiv) formDiv.style.display = 'none';
-          if (gate) gate.style.display = 'block';
-          if (Notification.permission === 'denied' && gateText) {
-            gateText.innerHTML = 'Notifications are currently blocked. Open <b>Phone Settings → Apps → GGFAN Sign-In → Notifications</b> (or Chrome site permissions), turn <b>Allow notifications</b> ON, then tap the button below.';
-          }
-          return false;
-        }
-      }
-
-      async function enableNotifications() {
-        var btn = document.getElementById('enablePushBtn');
-        var gateText = document.getElementById('notif-gate-text');
-        if (btn) {
-          btn.disabled = true;
-          btn.innerText = 'Enabling...';
-        }
-
-        try {
-          if ('Notification' in window && Notification.permission === 'default') {
-            await Notification.requestPermission();
-          }
-
-          if (window.OneSignal && OneSignal.User && OneSignal.User.PushSubscription) {
-            if (Notification.permission === 'granted') {
-              await OneSignal.User.PushSubscription.optIn();
-              var savedId = document.getElementById('empId').value.trim() || localStorage.getItem('ggfan_emp_id');
-              if (savedId) {
-                await OneSignal.login(savedId);
-              }
-            }
-          } else {
-            throw new Error('OneSignal SDK is still loading. Wait 3 seconds and tap again.');
-          }
-        } catch (e) {
-          if (gateText) {
-            gateText.innerHTML = '⚠️ <b>Error:</b> ' + (e.message || e);
-          }
-        }
-
-        if (btn) {
-          btn.disabled = false;
-          btn.innerText = '🔔 Enable Notification';
-        }
-
-        if (checkNotificationGate()) {
-          var idToLoad = document.getElementById('empId').value.trim() || localStorage.getItem('ggfan_emp_id');
-          if (idToLoad) {
-            document.getElementById('empId').value = idToLoad;
-            handleIdInput();
-          }
-        }
-      }
-
-      // 0F. Full-Screen Check-Out Takeover Helpers
-      function showFullScreenAlert(firstName) {
-        var installBtn = document.getElementById('installAppBtn');
-        if (installBtn) {
-          installBtn.style.display = 'none';
-        }
-        var fsAlert = document.getElementById('fullscreen-alert');
-        var fsMsg = document.getElementById('fs-alert-msg');
-        if (firstName && fsMsg) {
-          fsMsg.innerHTML = 'Hi <b>' + escapeHtml(firstName) + '</b>, you are still checked in. Please <b>Check Out</b> before leaving.';
-        }
-        if (fsAlert) {
-          fsAlert.style.display = 'flex';
-        }
-      }
-
-      function dismissFullScreenAlert() {
-        var fsAlert = document.getElementById('fullscreen-alert');
-        if (fsAlert) {
-          fsAlert.style.display = 'none';
-        }
-        if (window.location.search.indexOf('alert=checkout') !== -1) {
-          window.history.replaceState({}, document.title, window.location.pathname);
-        }
-      }
-
       // 1. Live Ticking Clock
       function updateClock() {
         var now = new Date();
@@ -559,28 +441,153 @@
       var currentAction = "";
 
       window.addEventListener('load', function() {
-        google.script.run.withSuccessHandler(renderNotices).getNotices();
+     google.script.run.withSuccessHandler(renderNotices).getNotices();
 
-        var urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('alert') === 'checkout') {
-          window.checkoutAlertShown = true;
-          showFullScreenAlert('');
+     var urlParams = new URLSearchParams(window.location.search);
+     var savedId = localStorage.getItem('ggfan_emp_id');
+     if (savedId) {
+       setEmpIdProgrammatically(savedId, 1000);
+       if (urlParams.get('admin') === '1' && ADMIN_IDS.indexOf(savedId) !== -1) {
+         openAdminBoard();
+       } else {
+         handleIdInput();
+       }
+     }
+   });
+
+      var empIdPeekActive = false;
+      var empIdHideTimer = null;
+
+      function formatMaskedId(idStr) {
+        return '•'.repeat(String(idStr || '').length);
+      }
+
+      function setEyeButtonState(isRevealed) {
+        var btn = document.getElementById('toggleEmpIdBtn');
+        if (!btn) return;
+        btn.innerText = isRevealed ? '🙈' : '👁';
+        btn.setAttribute('aria-label', isRevealed ? 'Employee ID visible' : 'Reveal Employee ID for 2 seconds');
+      }
+
+      function maskEmpIdNow() {
+        var hiddenEl = document.getElementById('empId');
+        var displayEl = document.getElementById('empIdDisplay');
+        clearTimeout(empIdHideTimer);
+        empIdPeekActive = false;
+        setEyeButtonState(false);
+
+        if (hiddenEl && displayEl) {
+          displayEl.value = formatMaskedId(hiddenEl.value || '');
+        }
+      }
+
+      /**
+       * Used when auto-filling a saved ID on load or resetting the field.
+       * Shows the ID for briefPreviewMs (e.g., 1000ms) on load, then masks it to dots.
+       */
+      function setEmpIdProgrammatically(idValue, briefPreviewMs) {
+        var hiddenEl = document.getElementById('empId');
+        var displayEl = document.getElementById('empIdDisplay');
+        var cleanId = String(idValue || '').trim();
+
+        clearTimeout(empIdHideTimer);
+        empIdPeekActive = false;
+        setEyeButtonState(false);
+
+        if (hiddenEl) hiddenEl.value = cleanId;
+        if (!displayEl) return;
+
+        if (!cleanId) {
+          displayEl.value = '';
+          return;
         }
 
-        if (checkNotificationGate()) {
-          var savedId = localStorage.getItem('ggfan_emp_id');
-          if (savedId) {
-            document.getElementById('empId').value = savedId;
-            if (urlParams.get('admin') === '1' && ADMIN_IDS.indexOf(savedId) !== -1) {
-              openAdminBoard();
+        if (briefPreviewMs && briefPreviewMs > 0) {
+          displayEl.value = cleanId;
+          empIdHideTimer = setTimeout(function() {
+            maskEmpIdNow();
+          }, briefPreviewMs);
+        } else {
+          displayEl.value = formatMaskedId(cleanId);
+        }
+      }
+
+      /**
+       * Reveals the ID for exactly 2 seconds when the user presses the eye icon.
+       */
+      function peekEmpIdForTwoSeconds() {
+        var hiddenEl = document.getElementById('empId');
+        var displayEl = document.getElementById('empIdDisplay');
+        if (!hiddenEl || !displayEl) return;
+
+        var realVal = hiddenEl.value || '';
+        if (!realVal) return;
+
+        clearTimeout(empIdHideTimer);
+        empIdPeekActive = true;
+        displayEl.value = realVal;
+        setEyeButtonState(true);
+
+        empIdHideTimer = setTimeout(function() {
+          maskEmpIdNow();
+        }, 2000);
+      }
+
+      (function initEmpIdPrivacyField() {
+        var displayEl = document.getElementById('empIdDisplay');
+        var hiddenEl = document.getElementById('empId');
+        if (!displayEl || !hiddenEl) return;
+
+        displayEl.addEventListener('input', function() {
+          var typed = displayEl.value;
+          var prevReal = hiddenEl.value || '';
+          var newReal = '';
+
+          clearTimeout(empIdHideTimer);
+
+          if (empIdPeekActive) {
+            newReal = typed.trim();
+            displayEl.value = newReal;
+            hiddenEl.value = newReal;
+            empIdHideTimer = setTimeout(function() {
+              maskEmpIdNow();
+            }, 2000);
+            handleIdInput();
+            return;
+          }
+
+          if (typed.length === 0) {
+            newReal = '';
+          } else if (typed.length < prevReal.length) {
+            newReal = prevReal.slice(0, typed.length);
+          } else {
+            var added = typed.replace(/•/g, '');
+            if (typed.length === prevReal.length + added.length) {
+              newReal = prevReal + added;
             } else {
-              handleIdInput();
+              newReal = prevReal.slice(0, Math.max(0, typed.length - added.length)) + added;
             }
           }
-        }
-      });
 
-     function handleIdInput() {
+          var grew = newReal.length > prevReal.length;
+          hiddenEl.value = newReal;
+
+          if (!newReal) {
+            displayEl.value = '';
+          } else if (grew) {
+            displayEl.value = formatMaskedId(newReal.slice(0, -1)) + newReal.slice(-1);
+            empIdHideTimer = setTimeout(function() {
+              maskEmpIdNow();
+            }, 1000);
+          } else {
+            displayEl.value = formatMaskedId(newReal);
+          }
+
+          handleIdInput();
+        });
+      })();
+
+      function handleIdInput() {
         clearTimeout(typingTimer);
         if (typeof stopOffSitePolling === 'function') {
           stopOffSitePolling();
@@ -639,31 +646,10 @@
                 verifyBox.style.display = "block";
                 return;
               }
-              
-              if (window.OneSignalDeferred) {
-                window.OneSignalDeferred.push(async function(OneSignal) {
-                  if (Notification.permission === 'granted' && !OneSignal.User.PushSubscription.optedIn) {
-                    await OneSignal.User.PushSubscription.optIn();
-                  }
-                  await OneSignal.login(empId);
-                });
-              }
 
               window.lastVerifiedEmpName = res.name || "";
               currentAction = res.nextAction;
               var firstName = res.name ? res.name.trim().split(' ')[0] : '';
-
-              var now = new Date();
-              var isPast501Pm = (now.getHours() > 17) || (now.getHours() === 17 && now.getMinutes() >= 1);
-              if (currentAction === "Check Out") {
-                var fsAlert = document.getElementById('fullscreen-alert');
-                if (fsAlert && fsAlert.style.display === 'flex') {
-                  showFullScreenAlert(firstName);
-                } else if (isPast501Pm && !window.checkoutAlertShown) {
-                  window.checkoutAlertShown = true;
-                  showFullScreenAlert(firstName);
-                }
-              }
 
               var pendingLock = getLocalPendingOffSite(empId);
               if (pendingLock) {
@@ -779,6 +765,7 @@
               localStorage.setItem('ggfan_device_token', res.token);
               localStorage.setItem('ggfan_emp_id', empId);
               document.getElementById('otpCode').value = "";
+              maskEmpIdNow();
               handleIdInput();
             } else {
               otpMsg.style.color = "#CC0000";
@@ -798,8 +785,6 @@
 
       // 4. Form Submission with Geofencing & Device Token
       function submitForm() {
-        if (!checkNotificationGate()) return;
-
         var empId = document.getElementById('empId').value.trim();
         var deviceToken = localStorage.getItem('ggfan_device_token') || "";
         var msg = document.getElementById('message');
@@ -881,31 +866,29 @@
         var offSiteBox = document.getElementById('offSiteBox');
         var procBox = document.getElementById('offSiteProcessingBox');
         var offSiteReason = document.getElementById('offSiteReason');
-        var empInput = document.getElementById('empId');
 
         if (msg) msg.innerText = "";
         if (offSiteBox) offSiteBox.style.display = "none";
         if (procBox) procBox.style.display = "none";
         if (offSiteReason) offSiteReason.value = "";
-        if (formDiv && checkNotificationGate()) {
-          formDiv.style.display = "block";
-        }
+        if (formDiv) formDiv.style.display = "block";
 
         var savedId = localStorage.getItem('ggfan_emp_id') || "";
-        if (empInput) {
-          empInput.value = savedId;
-          if (savedId) {
-            handleIdInput();
-          } else {
-            document.getElementById('status-info').innerText = "";
-            document.getElementById('btn').style.display = "none";
-            var adminBtn = document.getElementById('admin-toggle-btn');
-            if (adminBtn) adminBtn.style.display = "none";
-            var pendingBtn = document.getElementById('pending-offsite-btn');
-            if (pendingBtn) pendingBtn.style.display = "none";
-            var smsWrap = document.getElementById('admin-sms-launch-wrap');
-            if (smsWrap) smsWrap.style.display = "none";
-          }
+        setEmpIdProgrammatically(savedId, 0);
+
+        if (savedId) {
+          handleIdInput();
+        } else {
+          document.getElementById('status-info').innerText = "";
+          document.getElementById('btn').style.display = "none";
+          var adminBtn = document.getElementById('admin-toggle-btn');
+          if (adminBtn) adminBtn.style.display = "none";
+          var pendingBtn = document.getElementById('pending-offsite-btn');
+          if (pendingBtn) pendingBtn.style.display = "none";
+          var smsWrap = document.getElementById('admin-sms-launch-wrap');
+          if (smsWrap) smsWrap.style.display = "none";
+          var noticeBtn = document.getElementById('admin-notice-btn');
+          if (noticeBtn) noticeBtn.style.display = "none";
         }
       }
 
@@ -1570,6 +1553,7 @@
         }
       }
     </script>
+
     <!-- ADMIN NOTICEBOARD MODAL -->
     <div id="adminNoticeModal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:flex-end;justify-content:center;">
       <div style="background:#fff;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px;box-shadow:0 -8px 30px rgba(0,0,0,0.25);">
