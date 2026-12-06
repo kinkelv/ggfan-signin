@@ -168,8 +168,16 @@
           <button type="button" id="send-otp-btn" onclick="requestOtp()" style="background-color: #CC0000; margin-top: 5px;">Send 6-Digit Code</button>
           
           <div id="otp-section">
-            <input type="number" id="otpCode" placeholder="Enter 6-digit code">
-            <button type="button" id="verify-otp-btn" onclick="submitOtp()" style="background-color: #11572C;">Verify & Link Phone</button>
+            <input
+              type="text"
+              id="otpCode"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="6"
+              autocomplete="one-time-code"
+              placeholder="Enter 6-digit code"
+            >
+            <button type="button" id="verify-otp-btn" onclick="submitOtp()" style="background-color: #11572C;">Verify Phone</button>
           </div>
           <div id="otp-msg"></div>
         </div>
@@ -712,7 +720,35 @@
         }, 150);
       }
 
-      // 3. Send & Verify 6-Digit Email Code
+      var otpAbortController = null;
+
+      function listenForSmsOtp() {
+        if (!('OTPCredential' in window) || !navigator.credentials) return;
+
+        if (otpAbortController) {
+          otpAbortController.abort();
+        }
+        otpAbortController = new AbortController();
+
+        navigator.credentials.get({
+          otp: { transport: ['sms'] },
+          signal: otpAbortController.signal
+        })
+        .then(function(otp) {
+          if (otp && otp.code) {
+            var otpInput = document.getElementById('otpCode');
+            if (otpInput) {
+              otpInput.value = otp.code;
+              submitOtp();
+            }
+          }
+        })
+        .catch(function() {
+          // User dismissed prompt or typed manually — fail silently
+        });
+      }
+
+      // 3. Send & Verify 6-Digit Code
       function requestOtp() {
         var empId = document.getElementById('empId').value.trim();
         var sendBtn = document.getElementById('send-otp-btn');
@@ -730,6 +766,7 @@
               document.getElementById('otp-section').style.display = "block";
               sendBtn.innerText = "Resend Code";
               sendBtn.disabled = false;
+              listenForSmsOtp();
             } else {
               sendBtn.innerText = "Send 6-Digit Code";
               sendBtn.disabled = false;
@@ -762,9 +799,12 @@
         google.script.run
           .withSuccessHandler(function(res) {
             if (res.success) {
+              if (otpAbortController) otpAbortController.abort();
               localStorage.setItem('ggfan_device_token', res.token);
               localStorage.setItem('ggfan_emp_id', empId);
               document.getElementById('otpCode').value = "";
+              verifyBtn.disabled = false;
+              verifyBtn.innerText = "Verify & Link Phone";
               maskEmpIdNow();
               handleIdInput();
             } else {
