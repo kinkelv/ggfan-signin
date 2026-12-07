@@ -1320,16 +1320,17 @@
               return;
             }
 
-            var html = '';
+           var html = '';
             for (var i = 0; i < requests.length; i++) {
               var req = requests[i];
+              var safeToken = escapeHtml(req.token || '');
               html += '<div class="pending-card">';
               html += '  <div class="pending-card-name">' + escapeHtml(req.name) + '</div>';
               html += '  <div class="pending-card-detail"><b>Reason:</b> ' + escapeHtml(req.reason) + '</div>';
               html += '  <div class="pending-card-time">🕒 Time of Request: ' + escapeHtml(req.timeLabel) + ' (' + escapeHtml(req.action) + ')</div>';
               html += '  <div class="pending-card-btns">';
-              html += '    <button type="button" style="background-color:#11572C;" onclick="submitPendingOffSiteDecision(' + Number(req.rowIndex) + ', \'approve\', this)">✅ Approve</button>';
-              html += '    <button type="button" style="background-color:#CC0000;" onclick="submitPendingOffSiteDecision(' + Number(req.rowIndex) + ', \'deny\', this)">✖ Deny</button>';
+              html += '    <button type="button" style="background-color:#11572C;" onclick="submitPendingOffSiteDecision(' + Number(req.rowIndex || 0) + ', \'approve\', this, \'' + safeToken + '\')">✅ Approve</button>';
+              html += '    <button type="button" style="background-color:#CC0000;" onclick="submitPendingOffSiteDecision(' + Number(req.rowIndex || 0) + ', \'deny\', this, \'' + safeToken + '\')">✖ Deny</button>';
               html += '  </div>';
               html += '</div>';
             }
@@ -1343,7 +1344,7 @@
           .getPendingOffSiteRequests(adminId, token);
       }
 
-      function submitPendingOffSiteDecision(rowIndex, decision, btnEl) {
+     function submitPendingOffSiteDecision(rowIndex, decision, btnEl, reqToken) {
         var adminId = document.getElementById('empId').value.trim() || localStorage.getItem('ggfan_emp_id') || '';
         var token = localStorage.getItem('ggfan_device_token') || '';
         var toast = document.getElementById('pending-panel-toast');
@@ -1360,7 +1361,7 @@
           .withSuccessHandler(function(res) {
             if (toast) {
               toast.style.color = (res && res.success && decision === 'approve') ? '#11572C' : '#CC0000';
-              toast.innerText = (res && res.message) || 'Updated.';
+              toast.innerText = (res && (res.message || res.error)) || 'Updated.';
             }
             refreshPendingOffSitePanel();
           })
@@ -1371,7 +1372,7 @@
             }
             refreshPendingOffSitePanel();
           })
-          .handleOffSiteDecision(adminId, token, rowIndex, decision);
+          .handleOffSiteDecision(adminId, token, rowIndex, decision, reqToken || '');
       }
     </script>
 
